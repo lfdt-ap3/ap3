@@ -1,0 +1,97 @@
+name: Publish Docs
+
+# Builds the MkDocs site in docs/ and deploys it to GitHub Pages.
+#
+# Pages for this repository is configured with "GitHub Actions" as its source
+# (build_type: workflow), so this workflow — not a gh-pages branch — is what
+# publishes https://lfdt-ap3.github.io/ap3/. Switching the repository's Pages
+# source back to "Deploy from a branch" would make every run here a no-op.
+#
+# Pull requests build the site with `--strict` but do NOT deploy: a broken link
+# or a bad nav entry fails the check before it can reach the live site.
+#
+# Every `uses:` below is pinned to a full commit SHA to defend against
+# tag-mutation supply-chain attacks; the trailing `# vX.Y.Z` comment records
+# which release the SHA corresponds to. Keep that comment inline and in that
+# exact form — it is what Dependabot's github-actions updater rewrites when it
+# bumps a pin. Bump intentionally; never switch back to a floating tag.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'requirements.txt'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'requirements.txt'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Queue deployments instead of cancelling them: a cancelled in-flight deploy can
+# leave Pages serving a half-published site.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        # requirements.txt holds the docs toolchain only (mkdocs-material pulls
+        # in mkdocs and pymdown-extensions). The package itself is not needed:
+        # nothing in docs/ imports ap3.
+        run: |
+          pip install uv
+          uv pip install --system -r requirements.txt
+
+      - name: Build site
+        # --strict turns MkDocs warnings (dead internal links, pages missing
+        # from nav) into build failures.
+        run: mkdocs build --strict
+
+      - name: Upload artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ./site
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
