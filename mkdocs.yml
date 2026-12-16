@@ -50,7 +50,13 @@ repo_name: AP3
 repo_url: https://github.com/lfdt-ap3/ap3
 
 # Copyright
-copyright: Copyright 2026 Silence Laboratories. Licensed under the Apache License, Version 2.0.
+copyright: >-
+  Copyright &copy; AP3 a Series of LF Projects, LLC<br>
+  For web site terms of use, trademark policy and other project policies please see
+  <a href="https://lfprojects.org" target="_blank" rel="noopener">https://lfprojects.org</a>
+
+extra_css:
+  - stylesheets/extra.css
 
 markdown_extensions:
   - attr_list

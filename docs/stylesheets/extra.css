@@ -1,0 +1,13 @@
+/* Footer copyright link: bold, and the docs link colour on hover.
+   Selector matches Material's own footer-link rule
+   (html .md-footer-meta.md-typeset a) so it can override it. */
+html .md-footer-meta.md-typeset .md-copyright__highlight a {
+  font-weight: 700;
+  font-size: 14px;
+  transition: color 125ms;
+}
+
+html .md-footer-meta.md-typeset .md-copyright__highlight a:hover,
+html .md-footer-meta.md-typeset .md-copyright__highlight a:focus {
+  color: var(--md-typeset-a-color);
+}
